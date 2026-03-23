@@ -1,0 +1,188 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id          Int      @id @default(autoincrement())
+  companyName String
+  createdAt   DateTime
+  lastUpdate  DateTime
+  updatedBy   Int
+  addedBy     Int
+  isActive    Boolean
+
+  clients Client[]
+  bids    Bid[]
+  creator User     @relation(fields: [addedBy], references: [id])
+}
+
+model Market {
+  id          Int      @id @default(autoincrement())
+  marketCode  String
+  market      String
+  description String
+  createdAt   DateTime
+
+  bids Bid[]
+}
+
+model BidType {
+  id          Int    @id @default(autoincrement())
+  bidType     String
+  bidCategory String
+  createdAt   String
+  createdBy   Int
+  updatedAt   Int
+  updatedBy   Int
+
+  bids Bid[]
+}
+
+model BidStatus {
+  id         Int    @id @default(autoincrement())
+  statusName String
+
+  bids Bid[]
+}
+
+model InvoiceStatus {
+  id            Int    @id @default(autoincrement())
+  invoiceStatus String
+
+  invoices Invoice[]
+}
+
+model Client {
+  id          Int      @id @default(autoincrement())
+  clientName  String
+  clientEmail String
+  companyId   Int
+  isActive    Boolean
+  addedBy     Int
+  createdAt   DateTime
+  updatedBy   Int
+
+  company Company @relation(fields: [companyId], references: [id])
+  bids    Bid[]
+}
+
+model Team {
+  id        Int      @id @default(autoincrement())
+  teamName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+  bids  Bid[]
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  roleName    String
+  key         String           @unique
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id   Int    @id @default(autoincrement())
+  key  String @unique
+  name String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String
+  password  String
+  teamId    Int
+  roleId    Int
+  access    Boolean   @default(false)
+  isDeleted Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt()
+  deletedAt DateTime?
+
+  role Role @relation(fields: [roleId], references: [id])
+  team Team @relation(fields: [teamId], references: [id])
+
+  createdBids       Bid[]     @relation("CreatedBy")
+  updatedBids       Bid[]     @relation("UpdatedBy")
+  companies         Company[]
+  generatedInvoices Invoice[] @relation("GeneratedInvoices")
+  deletedInvoices   Invoice[] @relation("DeletedInvoices")
+
+  @@unique([email, isDeleted])
+}
+
+model Invoice {
+  id              Int           @id @default(autoincrement())
+  invoiceNo       BigInt
+  invoiceAmount   String
+  invoiceStatusId Int
+  invoiceDate     DateTime
+  generatedById   Int
+  isdeleted       Boolean
+  deletedBy       Int?
+  invoiceStatus   InvoiceStatus @relation(fields: [invoiceStatusId], references: [id])
+  generatedBy     User          @relation("GeneratedInvoices", fields: [generatedById], references: [id])
+  deletedByUser   User?         @relation("DeletedInvoices", fields: [deletedBy], references: [id])
+  bids            Bid[]
+}
+
+model Bid {
+  id            Int      @id @default(autoincrement())
+  createdAt     DateTime
+  createdBy     Int
+  updateAt      DateTime @updatedAt
+  lastUpdatedBy Int
+  teamId        Int
+  companyId     Int
+  clientId      Int
+  bidName       String
+  bidValue      String
+  marketId      Int
+  CO            String
+  projectNote   String
+  bidTypeId     Int
+  bidStatusId   Int
+  dateOfWon     DateTime
+  projectCode   String
+  closedTotal   String
+  invoiceId     Int?
+  isdeleted     Boolean  @default(false)
+
+  team      Team      @relation(fields: [teamId], references: [id])
+  company   Company   @relation(fields: [companyId], references: [id])
+  client    Client    @relation(fields: [clientId], references: [id])
+  market    Market    @relation(fields: [marketId], references: [id])
+  bidType   BidType   @relation(fields: [bidTypeId], references: [id])
+  bidStatus BidStatus @relation(fields: [bidStatusId], references: [id])
+  invoice   Invoice?  @relation(fields: [invoiceId], references: [id])
+
+  creator User @relation("CreatedBy", fields: [createdBy], references: [id])
+  updater User @relation("UpdatedBy", fields: [lastUpdatedBy], references: [id])
+}

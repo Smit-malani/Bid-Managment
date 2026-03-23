@@ -1,0 +1,2 @@
+-- AddForeignKey
+ALTER TABLE `Company` ADD CONSTRAINT `Company_addedBy_fkey` FOREIGN KEY (`addedBy`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
